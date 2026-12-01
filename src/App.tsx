@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { RedirectIfAuthenticated, RequireAuth } from './components/routing/RouteGuards';
+import { RedirectIfAuthenticated, RequireAuth, RequirePermission } from './components/routing/RouteGuards';
 import { useAuth } from './hooks/useAuth';
 import { MainLayout } from './layouts/MainLayout';
 import { LoginPage } from './modules/auth/LoginPage';
@@ -20,6 +20,7 @@ import { UsersConfigPage } from './modules/configuracion/UsersConfigPage';
 import { CellsConfigPage } from './modules/configuracion/CellsConfigPage';
 import { MarriagesConfigPage } from './modules/configuracion/MarriagesConfigPage';
 import { DiscipuladoConfigPage } from './modules/configuracion/DiscipuladoConfigPage';
+import { NotificationsConfigPage } from './modules/configuracion/NotificationsConfigPage';
 import { ImportadorPage } from './modules/importador/ImportadorPage';
 import { User } from './types';
 
@@ -36,24 +37,25 @@ const ProtectedAppRoutes = ({ user }: { user: User }) => (
       <Route path="/" element={<HomePage />} />
       <Route path="/comunidad" element={<ComunidadSocialPage />} />
       <Route path="/cultura" element={<CulturaCongregacionalPage />} />
-      <Route path="/celulas" element={<CelulasDirectoryPage />} />
-      <Route path="/dashboard" element={<DashboardPage />} />
-      <Route path="/hermanos" element={<BrotherList />} />
-      <Route path="/hermanos/:id" element={<BrotherDetail />} />
-      <Route path="/primeros-pasos" element={<PrimerosPasosPage />} />
-      <Route path="/tracking" element={<SeguimientoPage />} />
-      <Route path="/events" element={<EventsPage />} />
-      <Route path="/escuelas" element={<EscuelasPage />} />
+      <Route path="/celulas" element={<RequirePermission feature="celulas"><CelulasDirectoryPage /></RequirePermission>} />
+      <Route path="/dashboard" element={<RequirePermission feature="dashboard"><DashboardPage /></RequirePermission>} />
+      <Route path="/hermanos" element={<RequirePermission feature="hermanos"><BrotherList /></RequirePermission>} />
+      <Route path="/hermanos/:id" element={<RequirePermission feature="hermanos"><BrotherDetail /></RequirePermission>} />
+      <Route path="/primeros-pasos" element={<RequirePermission feature="primeros_pasos"><PrimerosPasosPage /></RequirePermission>} />
+      <Route path="/tracking" element={<RequirePermission feature="seguimiento"><SeguimientoPage /></RequirePermission>} />
+      <Route path="/events" element={<RequirePermission feature="eventos"><EventsPage /></RequirePermission>} />
+      <Route path="/escuelas" element={<RequirePermission feature="escuelas"><EscuelasPage /></RequirePermission>} />
       <Route path="/escuela-eddi" element={<Navigate to="/escuelas?escuela=eddi-1" replace />} />
       <Route path="/escuela-edem" element={<Navigate to="/escuelas?escuela=edem" replace />} />
       <Route path="/ministerio-adoracion" element={<MinisterioAdoracionPage />} />
       <Route path="/ministerio-multimedia" element={<MinisterioMultimediaPage />} />
       <Route path="/ministerio-misericordia" element={<MinisterioMisericordiaPage />} />
-      <Route path="/configuracion/usuarios" element={<UsersConfigPage />} />
-      <Route path="/configuracion/celulas" element={<CellsConfigPage />} />
-      <Route path="/configuracion/matrimonios" element={<MarriagesConfigPage />} />
-      <Route path="/configuracion/discipulado" element={<DiscipuladoConfigPage />} />
-      <Route path="/importador" element={<ImportadorPage />} />
+      <Route path="/configuracion/usuarios" element={<RequirePermission feature="configuracion"><UsersConfigPage /></RequirePermission>} />
+      <Route path="/configuracion/celulas" element={<RequirePermission feature="configuracion"><CellsConfigPage /></RequirePermission>} />
+      <Route path="/configuracion/matrimonios" element={<RequirePermission feature="configuracion"><MarriagesConfigPage /></RequirePermission>} />
+      <Route path="/configuracion/discipulado" element={<RequirePermission feature="configuracion"><DiscipuladoConfigPage /></RequirePermission>} />
+      <Route path="/configuracion/notificaciones" element={<NotificationsConfigPage />} />
+      <Route path="/importador" element={<RequirePermission feature="importador"><ImportadorPage /></RequirePermission>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   </MainLayout>

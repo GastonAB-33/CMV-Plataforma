@@ -5,7 +5,7 @@ import { Toast } from '../../components/ui/Toast';
 import { Modal } from '../../components/ui/Modal';
 import { useAuth } from '../../hooks/useAuth';
 import { Role } from '../../types';
-import { supabaseUsersService, type AppUserRow } from '../../services/supabaseUsersService';
+import { OWNER_DEV_EMAIL, supabaseUsersService, type AppUserRow } from '../../services/supabaseUsersService';
 import {
   AppFeatureKey,
   applyRolePermissionsOverrides,
@@ -19,8 +19,9 @@ import { STAGE_NAMES, stageProgressionService } from '../../services/stageProgre
 import { brothersService } from '../../services/brothersService';
 import { BrotherProfile } from '../hermanos/types';
 
-const MANAGER_ROLES = new Set<Role>([Role.SUPERADMIN, Role.APOSTOL, Role.PASTOR]);
+const MANAGER_ROLES = new Set<Role>([Role.DEV, Role.SUPERADMIN, Role.APOSTOL, Role.PASTOR]);
 const AVAILABLE_ROLES: Role[] = [
+  Role.DEV,
   Role.SUPERADMIN,
   Role.APOSTOL,
   Role.PASTOR,
@@ -35,28 +36,26 @@ const roleLabel = (role: Role) => role.replace(/_/g, ' ').toLowerCase();
 
 const FEATURE_LABELS: Record<AppFeatureKey, string> = {
   dashboard: 'Inicio',
-  hermanos: 'Hermanos',
+  hermanos: 'Línea de Vida',
+  primeros_pasos: 'Primeros Pasos',
+  celulas: 'Células',
   seguimiento: 'Estadísticas',
-  eventos: 'Eventos/Noticias',
-  escuela_eddi: 'Escuela EDDI',
-  escuela_edem: 'Escuela EDEM',
-  ministerio_adoracion: 'Ministerio Adoracion',
-  ministerio_multimedia: 'Ministerio Multimedia',
-  ministerio_misericordia: 'Ministerio Misericordia',
-  promociones: 'Promociones',
+  eventos: 'Eventos',
+  escuelas: 'Escuelas (EDDI / EDEM)',
+  configuracion: 'Configuración',
+  importador: 'Importador Masivo',
 };
 
 const FEATURE_ORDER: AppFeatureKey[] = [
   'dashboard',
   'hermanos',
+  'primeros_pasos',
+  'celulas',
   'seguimiento',
   'eventos',
-  'escuela_eddi',
-  'escuela_edem',
-  'ministerio_adoracion',
-  'ministerio_multimedia',
-  'ministerio_misericordia',
-  'promociones',
+  'escuelas',
+  'configuracion',
+  'importador',
 ];
 
 const OWNER_SUPERADMIN_EMAIL = 'ale.97.28+usercmv@gmail.com';
@@ -208,7 +207,7 @@ export const UsersConfigPage = () => {
         rol,
         activo,
       },
-      { id: user.id, name: user.name },
+      { id: user.id, name: user.name, email: user.email },
     );
     setIsSaving(false);
 
@@ -275,7 +274,7 @@ export const UsersConfigPage = () => {
         role: recommendedRole,
         celulaId: null,
       },
-      { id: user.id, name: user.name },
+      { id: user.id, name: user.name, email: user.email },
     );
 
     setActivatingCandidateId(null);
@@ -314,7 +313,7 @@ export const UsersConfigPage = () => {
     () => ({
       total: users.length,
       active: users.filter((item) => item.activo).length,
-      admins: users.filter((item) => item.rol === Role.SUPERADMIN || item.rol === Role.APOSTOL).length,
+      admins: users.filter((item) => item.rol === Role.DEV || item.rol === Role.SUPERADMIN || item.rol === Role.APOSTOL).length,
     }),
     [users],
   );
@@ -381,6 +380,12 @@ export const UsersConfigPage = () => {
               className="rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2 text-xs uppercase tracking-widest font-black text-slate-600 dark:text-gray-300 hover:border-[#c5a059]/40"
             >
               Discipulado
+            </Link>
+            <Link
+              to="/configuracion/notificaciones"
+              className="rounded-xl border border-slate-200 dark:border-white/10 px-3 py-2 text-xs uppercase tracking-widest font-black text-slate-600 dark:text-gray-300 hover:border-[#c5a059]/40"
+            >
+              Notificaciones
             </Link>
           </div>
         </div>
@@ -585,6 +590,9 @@ export const UsersConfigPage = () => {
                 className="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0a0a0a] p-3 text-sm"
               >
                 {AVAILABLE_ROLES.filter((roleOption) => {
+                  if (roleOption === Role.DEV) {
+                    return (user.email ?? '').trim().toLowerCase() === OWNER_DEV_EMAIL;
+                  }
                   if (roleOption !== Role.SUPERADMIN) {
                     return true;
                   }

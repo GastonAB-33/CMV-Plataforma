@@ -1,4 +1,5 @@
 export enum Role {
+  DEV = 'DEV',
   SUPERADMIN = 'SUPERADMIN',
   APOSTOL = 'APOSTOL',
   PASTOR = 'PASTOR',
@@ -174,6 +175,8 @@ export interface Event {
 export interface User {
   id: string;
   name: string;
+  email?: string;
+  hermanoId?: string;
   role: Role;
   primaryCell?: Cell;
   coveredCells?: Cell[];

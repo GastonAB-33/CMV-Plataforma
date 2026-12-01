@@ -1,4 +1,4 @@
-import { AppFeatureKey, PermissionLevel } from '../lib/permissionsMatrix';
+import { AppFeatureKey, normalizeFeatureKey, PermissionLevel } from '../lib/permissionsMatrix';
 import { Role } from '../types';
 import { getSupabaseClient } from './supabaseClient';
 
@@ -10,19 +10,6 @@ interface RolePermissionRow {
 
 const isRole = (value: string): value is Role =>
   Object.values(Role).includes(value as Role);
-
-const isFeature = (value: string): value is AppFeatureKey =>
-  [
-    'dashboard',
-    'hermanos',
-    'seguimiento',
-    'eventos',
-    'escuela_eddi',
-    'ministerio_adoracion',
-    'ministerio_multimedia',
-    'ministerio_misericordia',
-    'promociones',
-  ].includes(value);
 
 const isPermission = (value: string): value is PermissionLevel =>
   ['none', 'view', 'edit', 'manage'].includes(value);
@@ -43,12 +30,18 @@ export const supabaseRolePermissionsService = {
     }
 
     return (data as RolePermissionRow[])
-      .filter((row) => isRole(row.role) && isFeature(row.feature) && isPermission(row.permission))
-      .map((row) => ({
-        role: row.role as Role,
-        feature: row.feature as AppFeatureKey,
-        permission: row.permission,
-      }));
+      .map((row) => {
+        const normalizedFeature = normalizeFeatureKey(row.feature);
+        if (!normalizedFeature || !isRole(row.role) || !isPermission(row.permission)) {
+          return null;
+        }
+        return {
+          role: row.role as Role,
+          feature: normalizedFeature,
+          permission: row.permission,
+        };
+      })
+      .filter((row): row is { role: Role; feature: AppFeatureKey; permission: PermissionLevel } => row !== null);
   },
 
   async upsert(input: { role: Role; feature: AppFeatureKey; permission: PermissionLevel }) {

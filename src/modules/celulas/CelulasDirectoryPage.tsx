@@ -19,12 +19,15 @@ import { GrupoVidaMembersModal } from './components/GrupoVidaMembersModal';
 import { CellDetailModal } from './components/CellDetailModal';
 import { CellGrupoVida } from './services/cellGruposVidaService';
 import { Role } from '../../types';
+import { useAuth } from '../../hooks/useAuth';
+import { hasGlobalVisibility, isCellInUserScope } from '../../lib/visibilityScope';
 
 // Células canónicas estándar de CMV (incluyendo la Célula Red Apostólica)
 const CANONICAL_CELL_NAMES = ['Red Apostólica', 'Vida', 'Saetas', 'Maranatha', 'Sion', 'Nissi', 'Alfa y Omega'];
 
 export const CelulasDirectoryPage: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [cells, setCells] = useState<CellConfigRow[]>([]);
   const [brothers, setBrothers] = useState<BrotherListItem[]>([]);
   const [fullBrothers, setFullBrothers] = useState<BrotherProfile[]>([]);
@@ -165,6 +168,9 @@ export const CelulasDirectoryPage: React.FC = () => {
   // Red Apostólica es una Célula que congrega a los 15 líderes bajo formación
   // de los líderes apostólicos: Apóstol José Hernández y Gabriela Castro.
   const redApostolicaGroup = useMemo<CellGroupView | undefined>(() => {
+    if (!hasGlobalVisibility(user.role) && !isCellInUserScope(user, 'Red Apostólica')) {
+      return undefined;
+    }
     const apostolicLeaders = [
       { id: 'apostol-jose-hernandez', name: 'Apóstol José Hernández', role: 'Apóstol Principal' },
       { id: 'apostol-gabriela-castro', name: 'Apóstol Gabriela Castro', role: 'Apóstol' },
@@ -187,14 +193,18 @@ export const CelulasDirectoryPage: React.FC = () => {
       members: [],
       totalMembers: 15,
     };
-  }, [allCellGroups]);
+  }, [allCellGroups, user]);
 
   // Células de la Red CMV donde estos líderes tienen a cargo discípulos (Vida, Saetas, etc.)
   const communityCells = useMemo<CellGroupView[]>(() => {
     return allCellGroups
-      .filter((g) => !isRedApostolicaName(g.nombre))
+      .filter(
+        (g) =>
+          !isRedApostolicaName(g.nombre) &&
+          (hasGlobalVisibility(user.role) || isCellInUserScope(user, g.nombre)),
+      )
       .sort((a, b) => b.totalMembers - a.totalMembers);
-  }, [allCellGroups]);
+  }, [allCellGroups, user]);
 
   // Manejo de apertura de modal emergente de líder
   const handleSelectLeader = (
@@ -264,11 +274,13 @@ export const CelulasDirectoryPage: React.FC = () => {
       {/* ========================================================================= */}
       {/* 👑 SECCIÓN EXCLUSIVA: CÉLULA RED APOSTÓLICA (15 LÍDERES EN FORMACIÓN)     */}
       {/* ========================================================================= */}
-      <RedApostolicaSection
-        daughterCells={communityCells}
-        onSelectLeader={handleSelectLeader}
-        onSelectCell={handleOpenCellModal}
-      />
+      {redApostolicaGroup && (
+        <RedApostolicaSection
+          daughterCells={communityCells}
+          onSelectLeader={handleSelectLeader}
+          onSelectCell={handleOpenCellModal}
+        />
+      )}
 
       {/* ========================================================================= */}
       {/* 🌿 LISTADO DE CÉLULAS DE VIDA (PANELES DESPLEGABLES CON GRUPOS DE VIDA)   */}

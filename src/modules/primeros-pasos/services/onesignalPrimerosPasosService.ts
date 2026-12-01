@@ -1,4 +1,5 @@
 import { ONESIGNAL_APP_ID } from '../../../services/onesignal';
+import { supabaseNotificationsService } from '../../../services/notifications/supabaseNotificationsService';
 import { FichaBienvenida } from '../types';
 
 export interface OneSignalDerivacionPayload {
@@ -62,56 +63,37 @@ export const onesignalPrimerosPasosService = {
     console.log('Mensaje:', mensaje);
     console.groupEnd();
 
-    // Verificamos si en el entorno hay un API Key de OneSignal o backend disponible
-    const restApiKey = (import.meta.env.VITE_ONESIGNAL_REST_API_KEY as string) || '';
+    const dispatchResult = await supabaseNotificationsService.dispatchNotification({
+      recipientUserId: data.destinatario.id,
+      targetCell: data.ficha.celulaRecibe,
+      tipo: 'primeros_pasos_derivacion',
+      titulo,
+      mensaje,
+      link: '/primeros-pasos',
+      metadata: {
+        fichaId: data.ficha.id,
+        hermanoNombre: data.ficha.nombreCompleto,
+        telefono: data.ficha.telefono,
+        celula: data.ficha.celulaRecibe,
+      },
+      createdBy: data.derivadoPor.id,
+    });
 
-    if (restApiKey && ONESIGNAL_APP_ID) {
-      try {
-        const response = await fetch('https://onesignal.com/api/v1/notifications', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Basic ${restApiKey}`,
-          },
-          body: JSON.stringify({
-            app_id: ONESIGNAL_APP_ID,
-            include_aliases: {
-              external_id: [data.destinatario.id, data.destinatario.nombre.toLowerCase().replace(/\s+/g, '-')],
-            },
-            target_channel: 'push',
-            headings: { en: titulo, es: titulo },
-            contents: { en: mensaje, es: mensaje },
-            data: {
-              tipo: 'primeros_pasos_derivacion',
-              fichaId: data.ficha.id,
-              hermanoNombre: data.ficha.nombreCompleto,
-              telefono: data.ficha.telefono,
-              celula: data.ficha.celulaRecibe,
-            },
-          }),
-        });
-
-        if (response.ok) {
-          const resJson = await response.json();
-          return {
-            ok: true,
-            message: `Notificación OneSignal enviada exitosamente a ${data.destinatario.nombre}`,
-            simulated: false,
-            notificationId: resJson.id,
-            timestamp,
-            payloadSummary,
-          };
-        }
-      } catch (err) {
-        console.warn('[OneSignal] Error enviando REST push, pasando a modo preparado:', err);
-      }
+    if (dispatchResult.pushSent) {
+      return {
+        ok: true,
+        message: `Notificación enviada a ${data.destinatario.nombre} (${data.destinatario.rol})`,
+        simulated: false,
+        notificationId: `notif-${Date.now()}`,
+        timestamp,
+        payloadSummary,
+      };
     }
 
-    // Modo preparado / en instalación (conforme solicitado por el usuario)
-    // Permite al pastor ver que la integración está lista y activa
+    // Modo preparado / bandeja interna guardada
     return {
       ok: true,
-      message: `Notificación OneSignal preparada correctamente para ${data.destinatario.nombre} (${data.destinatario.rol})`,
+      message: `Notificación interna enviada a ${data.destinatario.nombre} (${data.destinatario.rol})`,
       simulated: true,
       notificationId: `onesignal-ready-${Date.now()}`,
       timestamp,

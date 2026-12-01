@@ -32,21 +32,21 @@ export const MainLayout = ({ children, user }: MainLayoutProps) => {
   const { logout } = useAuth();
   const role = user.role;
   const roleLabel = role.replace(/_/g, ' ').toLowerCase();
-  const canManageUsers = role === Role.APOSTOL || role === Role.SUPERADMIN || role === Role.PASTOR;
-  const canUseImporter = role === Role.SUPERADMIN;
+  const canManageUsers = hasPermissionAtLeastForUser(user, 'configuracion', 'view');
+  const canUseImporter = hasPermissionAtLeastForUser(user, 'importador', 'view');
   // Oculto temporalmente de los módulos laterales (se deja listo para reactivarse más adelante cambiando a true)
   const isImporterVisible = false;
 
   const navItems = [
     { id: 'home', feature: 'dashboard' as AppFeatureKey, path: '/', icon: <Home size={22} />, label: 'Inicio', shortLabel: 'Inicio', primaryMobile: true },
     { id: 'brothers', feature: 'hermanos' as AppFeatureKey, path: '/hermanos', icon: <Users size={22} />, label: 'Línea de Vida', shortLabel: 'Línea de Vida', primaryMobile: true },
-    { id: 'primeros-pasos', feature: 'hermanos' as AppFeatureKey, path: '/primeros-pasos', icon: <Footprints size={22} />, label: 'Primeros Pasos', shortLabel: '1º Pasos', primaryMobile: true },
-    { id: 'celulas', feature: 'hermanos' as AppFeatureKey, path: '/celulas', icon: <Layers size={22} />, label: 'Células', shortLabel: 'Células', primaryMobile: true },
+    { id: 'primeros-pasos', feature: 'primeros_pasos' as AppFeatureKey, path: '/primeros-pasos', icon: <Footprints size={22} />, label: 'Primeros Pasos', shortLabel: '1º Pasos', primaryMobile: true },
+    { id: 'celulas', feature: 'celulas' as AppFeatureKey, path: '/celulas', icon: <Layers size={22} />, label: 'Células', shortLabel: 'Células', primaryMobile: true },
     { id: 'tracking', feature: 'seguimiento' as AppFeatureKey, path: '/tracking', icon: <LineChart size={22} />, label: 'Estadísticas', shortLabel: 'Estadísticas', primaryMobile: true },
     { id: 'events', feature: 'eventos' as AppFeatureKey, path: '/events', icon: <Calendar size={22} />, label: 'Eventos', shortLabel: 'Eventos', primaryMobile: true },
-    { id: 'escuelas', feature: 'escuela_eddi' as AppFeatureKey, path: '/escuelas', icon: <GraduationCap size={22} />, label: 'Escuelas', shortLabel: 'Escuelas', primaryMobile: true },
+    { id: 'escuelas', feature: 'escuelas' as AppFeatureKey, path: '/escuelas', icon: <GraduationCap size={22} />, label: 'Escuelas', shortLabel: 'Escuelas', primaryMobile: true },
     ...(canUseImporter && isImporterVisible
-      ? [{ id: 'importador', feature: 'hermanos' as AppFeatureKey, path: '/importador', icon: <FileSpreadsheet size={22} />, label: 'Importador', shortLabel: 'Importar', primaryMobile: false }]
+      ? [{ id: 'importador', feature: 'importador' as AppFeatureKey, path: '/importador', icon: <FileSpreadsheet size={22} />, label: 'Importador', shortLabel: 'Importar', primaryMobile: false }]
       : []),
   ].filter((item) => hasPermissionAtLeastForUser(user, item.feature, 'view'));
 
@@ -170,6 +170,17 @@ export const MainLayout = ({ children, user }: MainLayoutProps) => {
                   <span>Configuración</span>
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsProfileMenuOpen(false);
+                  navigate('/configuracion/notificaciones');
+                }}
+                className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs uppercase tracking-wider font-bold text-left text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-emerald-600 transition-colors cursor-pointer"
+              >
+                <Settings size={16} className="text-emerald-500" />
+                <span>Mis Notificaciones</span>
+              </button>
               <button
                 type="button"
                 onClick={() => void handleLogout()}
@@ -298,6 +309,17 @@ export const MainLayout = ({ children, user }: MainLayoutProps) => {
                   <span>Configuración</span>
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsProfileMenuOpen(false);
+                  navigate('/configuracion/notificaciones');
+                }}
+                className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs uppercase tracking-wider font-bold text-left text-slate-700 dark:text-gray-200 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-emerald-600 transition-colors cursor-pointer"
+              >
+                <Settings size={16} className="text-emerald-500" />
+                <span>Mis Notificaciones</span>
+              </button>
               <button
                 type="button"
                 onClick={() => void handleLogout()}

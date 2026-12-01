@@ -13,6 +13,7 @@ export interface AppUserRow {
 }
 
 const OWNER_SUPERADMIN_EMAIL = 'ale.97.28+usercmv@gmail.com';
+export const OWNER_DEV_EMAIL = 'ale.97.28@gmail.com';
 
 const normalizeRole = (value?: string): Role => {
   const raw = String(value ?? '').trim().toUpperCase();
@@ -189,6 +190,17 @@ export const supabaseUsersService = {
 
     if (payload.email === OWNER_SUPERADMIN_EMAIL && payload.rol !== Role.SUPERADMIN) {
       return { ok: false, error: 'El usuario propietario debe conservar rol SUPERADMIN.' };
+    }
+
+    const { data: sessionData } = await client.auth.getSession();
+    const actorEmail = (actor?.email ?? sessionData.session?.user?.email ?? '').trim().toLowerCase();
+
+    if (payload.rol === Role.DEV && actorEmail !== OWNER_DEV_EMAIL) {
+      return { ok: false, error: 'Solo el desarrollador propietario puede asignar el rol DEV.' };
+    }
+
+    if (payload.email === OWNER_DEV_EMAIL && payload.rol !== Role.DEV && actorEmail !== OWNER_DEV_EMAIL) {
+      return { ok: false, error: 'Solo el desarrollador propietario puede modificar su usuario DEV.' };
     }
 
     let id = input.id;

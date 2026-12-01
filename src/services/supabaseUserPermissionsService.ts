@@ -1,4 +1,4 @@
-import { AppFeatureKey, PermissionLevel } from '../lib/permissionsMatrix';
+import { AppFeatureKey, normalizeFeatureKey, PermissionLevel } from '../lib/permissionsMatrix';
 import { getSupabaseClient } from './supabaseClient';
 
 interface UserPermissionRow {
@@ -7,19 +7,6 @@ interface UserPermissionRow {
   permission: string;
 }
 
-const FEATURES: AppFeatureKey[] = [
-  'dashboard',
-  'hermanos',
-  'seguimiento',
-  'eventos',
-  'escuela_eddi',
-  'ministerio_adoracion',
-  'ministerio_multimedia',
-  'ministerio_misericordia',
-  'promociones',
-];
-
-const isFeature = (value: string): value is AppFeatureKey => FEATURES.includes(value as AppFeatureKey);
 const isPermission = (value: string): value is PermissionLevel =>
   ['view', 'edit', 'manage'].includes(value);
 
@@ -39,12 +26,21 @@ export const supabaseUserPermissionsService = {
     }
 
     return (data as UserPermissionRow[])
-      .filter((row) => isFeature(row.feature) && isPermission(row.permission))
-      .map((row) => ({
-        userId: row.user_id,
-        feature: row.feature as AppFeatureKey,
-        permission: row.permission as PermissionLevel,
-      }));
+      .map((row) => {
+        const normalizedFeature = normalizeFeatureKey(row.feature);
+        if (!normalizedFeature || !isPermission(row.permission)) {
+          return null;
+        }
+        return {
+          userId: row.user_id,
+          feature: normalizedFeature,
+          permission: row.permission as PermissionLevel,
+        };
+      })
+      .filter(
+        (row): row is { userId: string; feature: AppFeatureKey; permission: PermissionLevel } =>
+          row !== null,
+      );
   },
 
   async listForUser(userId: string): Promise<Array<{ feature: AppFeatureKey; permission: PermissionLevel }>> {
@@ -63,8 +59,17 @@ export const supabaseUserPermissionsService = {
     }
 
     return (data as Array<{ feature: string; permission: string }>)
-      .filter((row) => isFeature(row.feature) && isPermission(row.permission))
-      .map((row) => ({ feature: row.feature as AppFeatureKey, permission: row.permission as PermissionLevel }));
+      .map((row) => {
+        const normalizedFeature = normalizeFeatureKey(row.feature);
+        if (!normalizedFeature || !isPermission(row.permission)) {
+          return null;
+        }
+        return {
+          feature: normalizedFeature,
+          permission: row.permission as PermissionLevel,
+        };
+      })
+      .filter((row): row is { feature: AppFeatureKey; permission: PermissionLevel } => row !== null);
   },
 
   async upsert(userId: string, feature: AppFeatureKey, permission: PermissionLevel) {

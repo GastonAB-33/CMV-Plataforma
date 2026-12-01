@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { brothersService } from '../../services/brothersService';
 import { useAuth } from '../../hooks/useAuth';
+import { hasPermissionAtLeastForUser } from '../../lib/permissionsMatrix';
+import { filterVisibleBrothers } from '../../lib/visibilityScope';
 import { Proceso } from '../../types';
 import { STAGE_COLORS } from '../../theme/stages';
 import { Modal } from '../../components/ui/Modal';
@@ -141,7 +143,13 @@ export const BrotherList = () => {
     }
   };
 
-  const filteredBrothers = brothers.filter((brother) => {
+  const visibleBrothers = useMemo(
+    () => filterVisibleBrothers(user, brothers),
+    [user, brothers],
+  );
+  const canCreateBrother = hasPermissionAtLeastForUser(user, 'hermanos', 'edit');
+
+  const filteredBrothers = visibleBrothers.filter((brother) => {
     const matchesSearch = brother.name.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStage = selectedStage === 'Todas' || brother.procesoActual === selectedStage;
     return matchesSearch && matchesStage;
@@ -151,14 +159,14 @@ export const BrotherList = () => {
   const hasMoreMobileRows = filteredBrothers.length > visibleCount;
   const summaryByStage = useMemo(
     () => ({
-      total: brothers.length,
-      altar: brothers.filter((item) => item.procesoActual === Proceso.ALTAR).length,
-      grupo: brothers.filter((item) => item.procesoActual === Proceso.GRUPO).length,
-      experiencia: brothers.filter((item) => item.procesoActual === Proceso.EXPERIENCIA).length,
-      eddi: brothers.filter((item) => item.procesoActual === Proceso.EDDI).length,
-      discipulo: brothers.filter((item) => item.procesoActual === Proceso.DISCIPULO).length,
+      total: visibleBrothers.length,
+      altar: visibleBrothers.filter((item) => item.procesoActual === Proceso.ALTAR).length,
+      grupo: visibleBrothers.filter((item) => item.procesoActual === Proceso.GRUPO).length,
+      experiencia: visibleBrothers.filter((item) => item.procesoActual === Proceso.EXPERIENCIA).length,
+      eddi: visibleBrothers.filter((item) => item.procesoActual === Proceso.EDDI).length,
+      discipulo: visibleBrothers.filter((item) => item.procesoActual === Proceso.DISCIPULO).length,
     }),
-    [brothers],
+    [visibleBrothers],
   );
 
   useEffect(() => {
@@ -245,14 +253,16 @@ export const BrotherList = () => {
         {/* Controles móviles */}
         <div className="md:hidden space-y-3">
           <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(true)}
-              className="w-full justify-center btn-3d-emerald text-white px-3 py-3.5 rounded-xl text-xs sm:text-sm font-black flex items-center gap-2 uppercase tracking-wider shadow-md active:scale-95 transition-all"
-            >
-              <UserPlus size={18} />
-              <span>NUEVO</span>
-            </button>
+            {canCreateBrother && (
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className="w-full justify-center btn-3d-emerald text-white px-3 py-3.5 rounded-xl text-xs sm:text-sm font-black flex items-center gap-2 uppercase tracking-wider shadow-md active:scale-95 transition-all"
+              >
+                <UserPlus size={18} />
+                <span>NUEVO</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -300,13 +310,15 @@ export const BrotherList = () => {
               />
             </div>
 
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="justify-center btn-3d-emerald text-white px-6 py-3.5 rounded-xl text-sm md:text-base font-black flex items-center gap-2 uppercase tracking-wider shadow-md shrink-0 active:scale-95 transition-all"
-            >
-              <UserPlus size={20} />
-              <span>NUEVO</span>
-            </button>
+            {canCreateBrother && (
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="justify-center btn-3d-emerald text-white px-6 py-3.5 rounded-xl text-sm md:text-base font-black flex items-center gap-2 uppercase tracking-wider shadow-md shrink-0 active:scale-95 transition-all"
+              >
+                <UserPlus size={20} />
+                <span>NUEVO</span>
+              </button>
+            )}
 
             <button
               onClick={() => setIsRecursosModalOpen(true)}

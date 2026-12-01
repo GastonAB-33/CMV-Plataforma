@@ -18,6 +18,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { canViewPrimerosPasosFicha } from '../../lib/visibilityScope';
 import { Toast } from '../../components/ui/Toast';
 import { FichaBienvenidaModal } from './components/FichaBienvenidaModal';
 import { FichaDetalleModal } from './components/FichaDetalleModal';
@@ -71,18 +72,23 @@ export const PrimerosPasosPage: React.FC = () => {
     }
   };
 
+  const visibleFichas = useMemo(
+    () => fichas.filter((f) => canViewPrimerosPasosFicha(user, f)),
+    [fichas, user],
+  );
+
   // Células presentes en las fichas
   const availableCells = useMemo(() => {
     const set = new Set<string>();
-    fichas.forEach((f) => {
+    visibleFichas.forEach((f) => {
       if (f.celulaRecibe) set.add(f.celulaRecibe);
     });
     return Array.from(set).sort();
-  }, [fichas]);
+  }, [visibleFichas]);
 
   // Filtrado de fichas
   const filteredFichas = useMemo(() => {
-    return fichas.filter((f) => {
+    return visibleFichas.filter((f) => {
       const matchSearch =
         f.nombreCompleto.toLowerCase().includes(searchTerm.toLowerCase()) ||
         f.telefono.includes(searchTerm) ||
@@ -98,17 +104,17 @@ export const PrimerosPasosPage: React.FC = () => {
 
       return matchSearch && matchStatus && matchCell;
     });
-  }, [fichas, searchTerm, statusFilter, selectedCellFilter]);
+  }, [visibleFichas, searchTerm, statusFilter, selectedCellFilter]);
 
   // Estadísticas
   const stats = useMemo(() => {
     return {
-      total: fichas.length,
-      pendientes: fichas.filter((f) => f.estadoDerivacion === 'pendiente').length,
-      derivados: fichas.filter((f) => f.estadoDerivacion === 'derivado').length,
-      deseanContacto: fichas.filter((f) => f.deseaContacto).length,
+      total: visibleFichas.length,
+      pendientes: visibleFichas.filter((f) => f.estadoDerivacion === 'pendiente').length,
+      derivados: visibleFichas.filter((f) => f.estadoDerivacion === 'derivado').length,
+      deseanContacto: visibleFichas.filter((f) => f.deseaContacto).length,
     };
-  }, [fichas]);
+  }, [visibleFichas]);
 
   return (
     <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500 pb-20">

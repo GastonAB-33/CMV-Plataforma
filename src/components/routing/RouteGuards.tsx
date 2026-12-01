@@ -1,6 +1,11 @@
 import { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import {
+  AppFeatureKey,
+  hasPermissionAtLeastForUser,
+  PermissionLevel,
+} from '../../lib/permissionsMatrix';
 
 interface GuardProps {
   children: ReactNode;
@@ -29,6 +34,28 @@ export const RedirectIfAuthenticated = ({ children }: GuardProps) => {
   }
 
   if (isAuthenticated) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <>{children}</>;
+};
+
+export const RequirePermission = ({
+  feature,
+  minimum = 'view',
+  children,
+}: {
+  feature: AppFeatureKey;
+  minimum?: Exclude<PermissionLevel, 'none'>;
+  children: ReactNode;
+}) => {
+  const { user, isAuthLoading } = useAuth();
+
+  if (isAuthLoading) {
+    return null;
+  }
+
+  if (!hasPermissionAtLeastForUser(user, feature, minimum)) {
     return <Navigate to="/" replace />;
   }
 

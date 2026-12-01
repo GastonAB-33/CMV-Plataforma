@@ -50,6 +50,8 @@ const setAuthState = (next: AuthState) => {
 const mapRole = (value?: string): Role => {
   const normalized = String(value ?? '').trim().toUpperCase();
   switch (normalized) {
+    case Role.DEV:
+      return Role.DEV;
     case Role.SUPERADMIN:
       return Role.SUPERADMIN;
     case Role.APOSTOL:
@@ -102,6 +104,7 @@ const resolveUserByEmail = async (email: string): Promise<User | null> => {
   return {
     id: data.id,
     name: data.nombre,
+    email: data.email,
     role: mapRole(data.rol),
     primaryCell,
     coveredCells: primaryCell ? [primaryCell] : [],

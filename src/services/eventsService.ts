@@ -450,7 +450,7 @@ const isPublicationVisibleForUser = (item: PublicationItem, user: User): boolean
     return false;
   }
 
-  if (user.role === Role.APOSTOL) {
+  if (user.role === Role.APOSTOL || user.role === Role.SUPERADMIN || user.role === Role.DEV) {
     return true;
   }
 
@@ -723,6 +723,7 @@ export const eventsService = {
     const target = current[index];
     const isAutoApproved =
       canManageEventsForUser(user) ||
+      user.role === Role.DEV ||
       user.role === Role.SUPERADMIN ||
       user.role === Role.APOSTOL ||
       user.role === Role.PASTOR;

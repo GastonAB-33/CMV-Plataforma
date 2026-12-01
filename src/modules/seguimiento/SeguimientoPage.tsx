@@ -20,6 +20,8 @@ import {
 import { Modal } from '../../components/ui/Modal';
 import { eventsService } from '../../services/eventsService';
 import { useData } from '../../hooks/useData';
+import { useAuth } from '../../hooks/useAuth';
+import { filterVisibleBrothers, hasGlobalVisibility, isCellInUserScope } from '../../lib/visibilityScope';
 import { Cell, EventType, Proceso, Role } from '../../types';
 import { BrotherProfile } from '../hermanos/types';
 import { altarService, BrotherAltarData } from '../../services/altarService';
@@ -159,7 +161,12 @@ const displayDate = (value?: string) => {
 export const SeguimientoPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { brothers, isLoadingBrothers } = useData();
+  const { user } = useAuth();
+  const { brothers: rawBrothers, isLoadingBrothers } = useData();
+  const brothers = useMemo(
+    () => filterVisibleBrothers(user, rawBrothers),
+    [user, rawBrothers],
+  );
 
   // Garantizar que la página siempre inicie desde el top y no se desplace al medio
   useEffect(() => {
@@ -208,7 +215,15 @@ export const SeguimientoPage = () => {
   const [altarPage, setAltarPage] = useState(1);
   const [altarsPerPage, setAltarsPerPage] = useState(8);
 
-  const events = useMemo(() => eventsService.list(), []);
+  const events = useMemo(() => {
+    const all = eventsService.list();
+    if (hasGlobalVisibility(user.role)) return all;
+    return all.filter(
+      (event) =>
+        isCellInUserScope(user, event.organizerCell) ||
+        (event.invitedCells ?? []).some((c) => isCellInUserScope(user, c)),
+    );
+  }, [user]);
 
   // Lista de todas las células individuales (la Red Apostólica es la totalidad de las células)
   const individualCells = useMemo<Cell[]>(() => {

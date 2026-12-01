@@ -4,23 +4,45 @@ export type PermissionLevel = 'none' | 'view' | 'edit' | 'manage';
 export type AppFeatureKey =
   | 'dashboard'
   | 'hermanos'
+  | 'primeros_pasos'
+  | 'celulas'
   | 'seguimiento'
   | 'eventos'
-  | 'escuela_eddi'
-  | 'escuela_edem'
-  | 'ministerio_adoracion'
-  | 'ministerio_multimedia'
-  | 'ministerio_misericordia'
-  | 'promociones';
+  | 'escuelas'
+  | 'configuracion'
+  | 'importador';
+
+export const APP_FEATURE_KEYS: AppFeatureKey[] = [
+  'dashboard',
+  'hermanos',
+  'primeros_pasos',
+  'celulas',
+  'seguimiento',
+  'eventos',
+  'escuelas',
+  'configuracion',
+  'importador',
+];
+
+export const normalizeFeatureKey = (value: string): AppFeatureKey | null => {
+  if (APP_FEATURE_KEYS.includes(value as AppFeatureKey)) {
+    return value as AppFeatureKey;
+  }
+  if (value === 'escuela_eddi' || value === 'escuela_edem') {
+    return 'escuelas';
+  }
+  return null;
+};
 
 export interface RolePermissionProfile {
   hierarchyRank: number;
   features: Record<AppFeatureKey, PermissionLevel>;
 }
 
-const PERMISSIONS_STORAGE_KEY = 'cmv_role_permissions_v1';
+const PERMISSIONS_STORAGE_KEY = 'cmv_role_permissions_v2';
 
 export const ROLE_HIERARCHY: Role[] = [
+  Role.DEV,
   Role.SUPERADMIN,
   Role.APOSTOL,
   Role.PASTOR,
@@ -32,19 +54,32 @@ export const ROLE_HIERARCHY: Role[] = [
 ];
 
 const DEFAULT_ROLE_PERMISSION_MATRIX: Record<Role, RolePermissionProfile> = {
+  [Role.DEV]: {
+    hierarchyRank: 0,
+    features: {
+      dashboard: 'manage',
+      hermanos: 'manage',
+      primeros_pasos: 'manage',
+      celulas: 'manage',
+      seguimiento: 'manage',
+      eventos: 'manage',
+      escuelas: 'manage',
+      configuracion: 'manage',
+      importador: 'manage',
+    },
+  },
   [Role.SUPERADMIN]: {
     hierarchyRank: 0,
     features: {
       dashboard: 'manage',
       hermanos: 'manage',
+      primeros_pasos: 'manage',
+      celulas: 'manage',
       seguimiento: 'manage',
       eventos: 'manage',
-      escuela_eddi: 'manage',
-      escuela_edem: 'manage',
-      ministerio_adoracion: 'manage',
-      ministerio_multimedia: 'manage',
-      ministerio_misericordia: 'manage',
-      promociones: 'manage',
+      escuelas: 'manage',
+      configuracion: 'manage',
+      importador: 'manage',
     },
   },
   [Role.APOSTOL]: {
@@ -52,14 +87,13 @@ const DEFAULT_ROLE_PERMISSION_MATRIX: Record<Role, RolePermissionProfile> = {
     features: {
       dashboard: 'manage',
       hermanos: 'manage',
+      primeros_pasos: 'manage',
+      celulas: 'manage',
       seguimiento: 'manage',
       eventos: 'manage',
-      escuela_eddi: 'manage',
-      escuela_edem: 'manage',
-      ministerio_adoracion: 'manage',
-      ministerio_multimedia: 'manage',
-      ministerio_misericordia: 'manage',
-      promociones: 'manage',
+      escuelas: 'manage',
+      configuracion: 'manage',
+      importador: 'manage',
     },
   },
   [Role.PASTOR]: {
@@ -67,14 +101,13 @@ const DEFAULT_ROLE_PERMISSION_MATRIX: Record<Role, RolePermissionProfile> = {
     features: {
       dashboard: 'manage',
       hermanos: 'edit',
+      primeros_pasos: 'manage',
+      celulas: 'manage',
       seguimiento: 'edit',
       eventos: 'manage',
-      escuela_eddi: 'view',
-      escuela_edem: 'manage',
-      ministerio_adoracion: 'view',
-      ministerio_multimedia: 'view',
-      ministerio_misericordia: 'view',
-      promociones: 'none',
+      escuelas: 'edit',
+      configuracion: 'edit',
+      importador: 'none',
     },
   },
   [Role.LIDER_RED_CELULAS]: {
@@ -82,14 +115,13 @@ const DEFAULT_ROLE_PERMISSION_MATRIX: Record<Role, RolePermissionProfile> = {
     features: {
       dashboard: 'view',
       hermanos: 'edit',
-      seguimiento: 'edit',
+      primeros_pasos: 'edit',
+      celulas: 'edit',
+      seguimiento: 'view',
       eventos: 'edit',
-      escuela_eddi: 'view',
-      escuela_edem: 'view',
-      ministerio_adoracion: 'view',
-      ministerio_multimedia: 'view',
-      ministerio_misericordia: 'view',
-      promociones: 'none',
+      escuelas: 'view',
+      configuracion: 'none',
+      importador: 'none',
     },
   },
   [Role.LIDER_CELULA]: {
@@ -97,14 +129,13 @@ const DEFAULT_ROLE_PERMISSION_MATRIX: Record<Role, RolePermissionProfile> = {
     features: {
       dashboard: 'view',
       hermanos: 'edit',
-      seguimiento: 'edit',
+      primeros_pasos: 'edit',
+      celulas: 'view',
+      seguimiento: 'view',
       eventos: 'edit',
-      escuela_eddi: 'view',
-      escuela_edem: 'view',
-      ministerio_adoracion: 'view',
-      ministerio_multimedia: 'view',
-      ministerio_misericordia: 'view',
-      promociones: 'none',
+      escuelas: 'view',
+      configuracion: 'none',
+      importador: 'none',
     },
   },
   [Role.DISCIPULO]: {
@@ -112,44 +143,41 @@ const DEFAULT_ROLE_PERMISSION_MATRIX: Record<Role, RolePermissionProfile> = {
     features: {
       dashboard: 'view',
       hermanos: 'view',
-      seguimiento: 'view',
+      primeros_pasos: 'none',
+      celulas: 'view',
+      seguimiento: 'none',
       eventos: 'view',
-      escuela_eddi: 'view',
-      escuela_edem: 'view',
-      ministerio_adoracion: 'view',
-      ministerio_multimedia: 'view',
-      ministerio_misericordia: 'view',
-      promociones: 'none',
+      escuelas: 'view',
+      configuracion: 'none',
+      importador: 'none',
     },
   },
   [Role.HERMANO_MAYOR]: {
     hierarchyRank: 6,
     features: {
-      dashboard: 'none',
+      dashboard: 'view',
       hermanos: 'view',
-      seguimiento: 'view',
+      primeros_pasos: 'none',
+      celulas: 'view',
+      seguimiento: 'none',
       eventos: 'view',
-      escuela_eddi: 'none',
-      escuela_edem: 'none',
-      ministerio_adoracion: 'none',
-      ministerio_multimedia: 'none',
-      ministerio_misericordia: 'none',
-      promociones: 'none',
+      escuelas: 'none',
+      configuracion: 'none',
+      importador: 'none',
     },
   },
   [Role.HERMANO_NUEVO]: {
     hierarchyRank: 7,
     features: {
-      dashboard: 'none',
-      hermanos: 'none',
+      dashboard: 'view',
+      hermanos: 'view',
+      primeros_pasos: 'none',
+      celulas: 'none',
       seguimiento: 'none',
-      eventos: 'none',
-      escuela_eddi: 'none',
-      escuela_edem: 'none',
-      ministerio_adoracion: 'none',
-      ministerio_multimedia: 'none',
-      ministerio_misericordia: 'none',
-      promociones: 'none',
+      eventos: 'view',
+      escuelas: 'none',
+      configuracion: 'none',
+      importador: 'none',
     },
   },
 };
@@ -270,7 +298,7 @@ export const canManageNotifications = (role: Role): boolean =>
   hasPermissionAtLeast(role, 'eventos', 'edit');
 
 export const canPromoteRole = (actorRole: Role, fromRole: Role, toRole: Role): boolean => {
-  if (actorRole !== Role.APOSTOL && actorRole !== Role.SUPERADMIN) {
+  if (actorRole !== Role.APOSTOL && actorRole !== Role.SUPERADMIN && actorRole !== Role.DEV) {
     return false;
   }
   return APOSTOL_ALLOWED_PROMOTIONS.has(`${fromRole}>${toRole}`);
@@ -287,7 +315,7 @@ export const isEventVisibleForUser = (event: Event, user: User): boolean => {
     return false;
   }
 
-  if (user.role === Role.APOSTOL || user.role === Role.SUPERADMIN) {
+  if (user.role === Role.APOSTOL || user.role === Role.SUPERADMIN || user.role === Role.DEV) {
     return true;
   }
 

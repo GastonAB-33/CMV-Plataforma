@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import { brothersService } from '../../services/brothersService';
 import { useAuth } from '../../hooks/useAuth';
+import { canViewBrother, isSelfBrother } from '../../lib/visibilityScope';
 import { photoService } from '../../services/photos/photoService';
 import {
   addObservation,
@@ -954,6 +955,7 @@ export const BrotherDetail = () => {
   const defaultAvatar = useMemo(() => (brother ? getAvatarForBrother(brother.name, brother.fotoUrl) : ''), [brother]);
   const profilePhotoUrl = selectedPhotoUrl ?? brother?.fotoUrl ?? defaultAvatar;
   const observationRoleByUserRole: Record<Role, ObservationRole> = {
+    [Role.DEV]: 'Pastor',
     [Role.SUPERADMIN]: 'Pastor',
     [Role.APOSTOL]: 'Pastor',
     [Role.PASTOR]: 'Pastor',
@@ -2780,6 +2782,28 @@ export const BrotherDetail = () => {
           <h2 className="text-2xl text-slate-900 dark:text-white font-bold">Hermano no encontrado</h2>
           <button onClick={() => navigate('/hermanos')} className="text-emerald-600 dark:text-emerald-400 hover:underline font-bold">
             Volver al listado
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const selfProfile = brothersService.list().find((entry) => isSelfBrother(user, entry)) ?? null;
+  if (!canViewBrother(user, brother, selfProfile)) {
+    return (
+      <div className="min-h-screen bg-white dark:bg-black flex items-center justify-center p-6">
+        <div className="text-center space-y-4 max-w-md">
+          <h2 className="text-2xl text-slate-900 dark:text-white font-bold">
+            Sin acceso a esta ficha
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-gray-400">
+            Tu rol actual solo permite visualizar fichas dentro de tu alcance pastoral o de discipulado.
+          </p>
+          <button
+            onClick={() => navigate('/hermanos')}
+            className="text-emerald-600 dark:text-emerald-400 hover:underline font-bold"
+          >
+            Volver a Línea de Vida
           </button>
         </div>
       </div>

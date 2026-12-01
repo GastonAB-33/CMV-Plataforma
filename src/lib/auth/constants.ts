@@ -1,6 +1,7 @@
 export const AUTH_COOKIE_NAME = 'cmv_auth_session';
 
 export const ALLOWED_ROLES = [
+  'dev',
   'superadmin',
   'apostol',
   'pastor',
